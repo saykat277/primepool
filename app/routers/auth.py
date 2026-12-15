@@ -2,7 +2,8 @@ from datetime import timedelta
 from fastapi import APIRouter, Depends, HTTPException, status
 from fastapi.security import OAuth2PasswordBearer
 from sqlalchemy.orm import Session
-
+from fastapi.security import OAuth2PasswordRequestForm
+from fastapi import Request
 from app.database import get_db
 from app import models
 from app.schemas import (
@@ -126,9 +127,29 @@ def resend_otp(data: ResendOtpRequest, db: Session = Depends(get_db)):
 # ============ LOGIN ============
 
 @router.post("/login", response_model=TokenResponse)
-def login(data: LoginRequest, db: Session = Depends(get_db)):
-    user = db.query(models.User).filter(models.User.email == data.email.lower()).first()
-    if not user or not verify_password(data.password, user.password_hash):
+async def login(request: Request, db: Session = Depends(get_db)):
+    """
+    দুই ফরম্যাটেই কাজ করে:
+    - Frontend থেকে: JSON {email, password}
+    - Swagger Authorize থেকে: form-data {username, password}
+    """
+    content_type = request.headers.get("content-type", "")
+
+    if "application/json" in content_type:
+        body = await request.json()
+        email = body.get("email", "").lower()
+        password = body.get("password", "")
+    else:
+        # Swagger form-data
+        form = await request.form()
+        email = form.get("username", "").lower()
+        password = form.get("password", "")
+
+    if not email or not password:
+        raise HTTPException(status_code=400, detail="Email and password required")
+
+    user = db.query(models.User).filter(models.User.email == email).first()
+    if not user or not verify_password(password, user.password_hash):
         raise HTTPException(status_code=401, detail="Invalid email or password")
     if user.status != models.UserStatus.active:
         raise HTTPException(status_code=403, detail="Account is blocked or deleted")
