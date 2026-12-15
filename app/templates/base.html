@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>{% block title %}PrimePool{% endblock %}</title>
+
+    <!-- Tailwind CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <!-- Chart.js (ড্যাশবোর্ড চার্টের জন্য) -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: {
+                        gold: {
+                            50: '#fffbeb',
+                            100: '#fef3c7',
+                            400: '#fbbf24',
+                            500: '#f59e0b',
+                            600: '#d97706',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        :root {
+            --bg: #0b1120;
+            --card: #111827;
+            --border: #1f2937;
+            --text: #e5e7eb;
+            --muted: #94a3b8;
+        }
+        [data-theme="light"] {
+            --bg: #f8fafc;
+            --card: #ffffff;
+            --border: #e2e8f0;
+            --text: #0f172a;
+            --muted: #64748b;
+        }
+        body {
+            background-color: var(--bg);
+            color: var(--text);
+            font-family: 'Inter', system-ui, -apple-system, sans-serif;
+        }
+        .card {
+            background-color: var(--card);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+        }
+        .glow-gold {
+            box-shadow: 0 0 40px rgba(251, 191, 36, 0.25);
+        }
+        .gradient-text {
+            background: linear-gradient(135deg, #fbbf24 0%, #f59e0b 50%, #fcd34d 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+        .btn-gold {
+            background: linear-gradient(135deg, #fbbf24, #f59e0b);
+            color: #0b1120;
+            font-weight: 700;
+            transition: all 0.2s;
+        }
+        .btn-gold:hover {
+            background: linear-gradient(135deg, #fcd34d, #fbbf24);
+            transform: translateY(-1px);
+        }
+        .btn-gold:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none;
+        }
+    </style>
+    {% block head %}{% endblock %}
+</head>
+<body class="min-h-screen flex flex-col">
+
+    <!-- Navbar -->
+    {% block navbar %}
+    <nav class="border-b" style="border-color: var(--border);">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 py-4 flex items-center justify-between">
+            <a href="/" class="flex items-center gap-2 text-xl font-bold">
+                <i data-lucide="gem" class="w-6 h-6 text-gold-400"></i>
+                <span class="gradient-text">PrimePool</span>
+            </a>
+            <div class="flex items-center gap-3">
+                <a href="/login" class="px-4 py-2 text-sm font-medium hover:text-gold-400 transition">Login</a>
+                <a href="/register" class="btn-gold px-5 py-2 rounded-lg text-sm">Get Started</a>
+            </div>
+        </div>
+    </nav>
+    {% endblock %}
+
+    <!-- Flash message -->
+    {% if error %}
+    <div class="max-w-2xl mx-auto mt-4 px-4">
+        <div class="bg-red-500/10 border border-red-500/40 text-red-400 rounded-lg p-4 text-sm">
+            {{ error }}
+        </div>
+    </div>
+    {% endif %}
+    {% if message %}
+    <div class="max-w-2xl mx-auto mt-4 px-4">
+        <div class="bg-green-500/10 border border-green-500/40 text-green-400 rounded-lg p-4 text-sm">
+            {{ message }}
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- Main content -->
+    <main class="flex-1">
+        {% block content %}{% endblock %}
+    </main>
+
+    <!-- Footer -->
+    {% block footer %}
+    <footer class="border-t py-8 mt-12" style="border-color: var(--border);">
+        <div class="max-w-7xl mx-auto px-4 text-center text-sm" style="color: var(--muted);">
+            <p>&copy; 2025 PrimePool. All rights reserved.</p>
+            <p class="mt-2 text-xs">
+                ⚠️ Points-based demo platform. Not real money investment.
+            </p>
+        </div>
+    </footer>
+    {% endblock %}
+
+    <script>
+        lucide.createIcons();
+    </script>
+    {% block scripts %}{% endblock %}
+</body>
+</html>

@@ -1,0 +1,91 @@
+{% extends "base.html" %}
+
+{% block title %}Login — PrimePool{% endblock %}
+
+{% block content %}
+<div class="max-w-md mx-auto px-4 py-16">
+    <div class="card p-8">
+        <div class="text-center mb-8">
+            <h1 class="text-2xl font-bold mb-2">Welcome Back</h1>
+            <p class="text-sm" style="color: var(--muted);">Sign in to your account</p>
+        </div>
+
+        <form id="loginForm" class="space-y-5">
+            <div>
+                <label class="block text-sm font-medium mb-2">Email</label>
+                <input type="email" id="email" required
+                       class="w-full px-4 py-3 rounded-lg border bg-transparent focus:border-gold-400 focus:outline-none transition"
+                       style="border-color: var(--border);"
+                       placeholder="you@example.com" />
+            </div>
+            <div>
+                <label class="block text-sm font-medium mb-2">Password</label>
+                <input type="password" id="password" required
+                       class="w-full px-4 py-3 rounded-lg border bg-transparent focus:border-gold-400 focus:outline-none transition"
+                       style="border-color: var(--border);"
+                       placeholder="••••••••" />
+            </div>
+
+            <div id="loginError" class="hidden bg-red-500/10 border border-red-500/40 text-red-400 rounded-lg p-3 text-sm"></div>
+
+            <button type="submit" id="loginBtn" class="btn-gold w-full py-3 rounded-lg">
+                Sign In
+            </button>
+        </form>
+
+        <p class="text-center text-sm mt-6" style="color: var(--muted);">
+            Don't have an account?
+            <a href="/register" class="text-gold-400 hover:underline font-medium">Register</a>
+        </p>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+document.getElementById('loginForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const btn = document.getElementById('loginBtn');
+    const errBox = document.getElementById('loginError');
+    errBox.classList.add('hidden');
+    btn.disabled = true;
+    btn.textContent = 'Signing in...';
+
+    const email = document.getElementById('email').value.trim();
+    const password = document.getElementById('password').value;
+
+    try {
+        const res = await fetch('/api/auth/login', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ email, password })
+        });
+        const data = await res.json();
+
+        if (!res.ok) {
+            errBox.textContent = data.detail || 'Login failed';
+            errBox.classList.remove('hidden');
+            btn.disabled = false;
+            btn.textContent = 'Sign In';
+            return;
+        }
+
+        // টোকেন localStorage-এ সেভ
+        localStorage.setItem('token', data.access_token);
+        localStorage.setItem('user', JSON.stringify(data.user));
+
+        // এডমিন হলে এডমিন প্যানেলে, নাহলে ইউজার ড্যাশবোর্ডে
+        if (data.user.is_admin) {
+            window.location.href = '/admin';
+        } else {
+            window.location.href = '/dashboard';
+        }
+    } catch (err) {
+        errBox.textContent = 'Network error. Please try again.';
+        errBox.classList.remove('hidden');
+        btn.disabled = false;
+        btn.textContent = 'Sign In';
+    }
+});
+</script>
+{% endblock %}

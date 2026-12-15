@@ -1,31 +1,25 @@
 from contextlib import asynccontextmanager
+from pathlib import Path
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.staticfiles import StaticFiles
 
 from app.config import settings
 from app.database import engine, Base, SessionLocal
-
-# সব মডেল ইমপোর্ট করলে SQLAlchemy টেবিল চিনতে পারে
 from app import models  # noqa
-
-# সব রাউটার ইমপোর্ট
-from app.routers import auth, user, deposit, withdraw, admin
+from app.routers import auth, user, deposit, withdraw, admin, pages
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    # --- Startup ---
     Base.metadata.create_all(bind=engine)
     seed_admin()
     seed_pools()
     yield
-    # --- Shutdown ---
 
 
 def seed_admin():
-    """প্রথমবার চালু হলে এডমিন অ্যাকাউন্ট তৈরি করে"""
     from app.utils import hash_password
-
     db = SessionLocal()
     try:
         existing = db.query(models.User).filter(
@@ -50,7 +44,6 @@ def seed_admin():
 
 
 def seed_pools():
-    """প্রথমবার চালু হলে ৩টা পুল তৈরি করে (Pool A, Pool B, Pool C)"""
     db = SessionLocal()
     try:
         if db.query(models.Pool).count() == 0:
@@ -77,7 +70,6 @@ app = FastAPI(
     lifespan=lifespan,
 )
 
-# CORS (ভবিষ্যতে Mini App / blogspot থেকে কল করার জন্য)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["*"],
@@ -86,17 +78,18 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+# Static files (CSS/JS/ইমেজ)
+static_dir = Path(__file__).resolve().parent / "static"
+static_dir.mkdir(exist_ok=True)
+app.mount("/static", StaticFiles(directory=str(static_dir)), name="static")
+
 # Routers
 app.include_router(auth.router)
 app.include_router(user.router)
 app.include_router(deposit.router)
 app.include_router(withdraw.router)
 app.include_router(admin.router)
-
-
-@app.get("/")
-def root():
-    return {"app": settings.APP_NAME, "status": "running"}
+app.include_router(pages.router)
 
 
 @app.get("/health")
