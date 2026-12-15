@@ -28,3 +28,8 @@ def register_page(request: Request):
 @router.get("/verify", response_class=HTMLResponse)
 def verify_page(request: Request):
     return templates.TemplateResponse("verify.html", {"request": request})
+
+
+@router.get("/dashboard", response_class=HTMLResponse)
+def dashboard_page(request: Request):
+    return templates.TemplateResponse("dashboard.html", {"request": request})

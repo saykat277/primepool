@@ -1,0 +1,351 @@
+{% extends "base.html" %}
+
+{% block title %}Dashboard — PrimePool{% endblock %}
+
+{% block navbar %}
+<nav class="border-b sticky top-0 z-40 backdrop-blur-md" style="border-color: var(--border); background: rgba(11,17,32,0.85);">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-4 flex items-center justify-between">
+        <a href="/dashboard" class="flex items-center gap-2 text-xl font-bold">
+            <i data-lucide="gem" class="w-6 h-6 text-gold-400"></i>
+            <span class="gradient-text">PrimePool</span>
+        </a>
+
+        <div class="flex items-center gap-4">
+            <!-- Theme toggle -->
+            <button id="themeToggle" class="p-2 rounded-lg border hover:border-gold-400 transition" style="border-color: var(--border);">
+                <i data-lucide="moon" class="w-4 h-4"></i>
+            </button>
+
+            <!-- Notifications bell -->
+            <a href="/notifications" class="relative p-2 rounded-lg border hover:border-gold-400 transition" style="border-color: var(--border);">
+                <i data-lucide="bell" class="w-4 h-4"></i>
+                <span id="notifBadge" class="hidden absolute -top-1 -right-1 w-4 h-4 rounded-full bg-red-500 text-white text-[10px] flex items-center justify-center">0</span>
+            </a>
+
+            <!-- Profile dropdown -->
+            <div class="relative">
+                <button id="profileBtn" class="flex items-center gap-2 px-3 py-2 rounded-lg border hover:border-gold-400 transition" style="border-color: var(--border);">
+                    <div class="w-7 h-7 rounded-full bg-gold-400/20 flex items-center justify-center text-gold-400 font-bold text-sm" id="avatarInitial">U</div>
+                    <span class="text-sm font-medium hidden sm:block" id="userName">User</span>
+                    <i data-lucide="chevron-down" class="w-4 h-4"></i>
+                </button>
+                <div id="profileMenu" class="hidden absolute right-0 mt-2 w-48 card p-2 z-50">
+                    <a href="/profile" class="flex items-center gap-2 px-3 py-2 rounded-lg hover:bg-gold-400/10 text-sm">
+                        <i data-lucide="user" class="w-4 h-4"></i> Profile
+                    </a>
+                    <a href="/history" class="flex items-center gap-2 px-3 py-2 rounded-lg hover:bg-gold-400/10 text-sm">
+                        <i data-lucide="history" class="w-4 h-4"></i> Transactions
+                    </a>
+                    <button id="logoutBtn" class="w-full flex items-center gap-2 px-3 py-2 rounded-lg hover:bg-red-500/10 text-red-400 text-sm">
+                        <i data-lucide="log-out" class="w-4 h-4"></i> Logout
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+</nav>
+{% endblock %}
+
+{% block content %}
+<div class="max-w-7xl mx-auto px-4 sm:px-6 py-8">
+
+    <!-- Welcome -->
+    <div class="mb-8">
+        <h1 class="text-3xl font-bold">Welcome back, <span class="gradient-text" id="welcomeName">User</span> 👋</h1>
+        <p class="text-sm mt-1" style="color: var(--muted);">Here's your investment overview</p>
+    </div>
+
+    <!-- Summary Cards -->
+    <div class="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
+        <div class="card p-5">
+            <div class="flex items-center justify-between mb-2">
+                <span class="text-xs" style="color: var(--muted);">Main Balance</span>
+                <i data-lucide="wallet" class="w-4 h-4 text-gold-400"></i>
+            </div>
+            <div class="text-2xl font-bold" id="mainBalance">$0.00</div>
+        </div>
+        <div class="card p-5">
+            <div class="flex items-center justify-between mb-2">
+                <span class="text-xs" style="color: var(--muted);">Profit Balance</span>
+                <i data-lucide="trending-up" class="w-4 h-4 text-green-400"></i>
+            </div>
+            <div class="text-2xl font-bold text-green-400" id="profitBalance">$0.00</div>
+        </div>
+        <div class="card p-5">
+            <div class="flex items-center justify-between mb-2">
+                <span class="text-xs" style="color: var(--muted);">Total Invested</span>
+                <i data-lucide="layers" class="w-4 h-4 text-blue-400"></i>
+            </div>
+            <div class="text-2xl font-bold text-blue-400" id="totalInvested">$0.00</div>
+        </div>
+        <div class="card p-5">
+            <div class="flex items-center justify-between mb-2">
+                <span class="text-xs" style="color: var(--muted);">Total Profit</span>
+                <i data-lucide="coins" class="w-4 h-4 text-gold-400"></i>
+            </div>
+            <div class="text-2xl font-bold" id="totalProfit">$0.00</div>
+        </div>
+    </div>
+
+    <!-- Action Buttons -->
+    <div class="flex flex-wrap gap-3 mb-8">
+        <a href="/deposit" class="btn-gold px-5 py-2.5 rounded-lg text-sm flex items-center gap-2">
+            <i data-lucide="plus-circle" class="w-4 h-4"></i> Deposit
+        </a>
+        <a href="/withdraw" class="px-5 py-2.5 rounded-lg text-sm font-semibold border hover:border-gold-400 transition flex items-center gap-2" style="border-color: var(--border);">
+            <i data-lucide="minus-circle" class="w-4 h-4"></i> Withdraw
+        </a>
+        <a href="/invest" class="px-5 py-2.5 rounded-lg text-sm font-semibold border hover:border-gold-400 transition flex items-center gap-2" style="border-color: var(--border);">
+            <i data-lucide="arrow-up-right" class="w-4 h-4"></i> Invest
+        </a>
+    </div>
+
+    <!-- Pools -->
+    <h2 class="text-xl font-bold mb-4">Investment Pools</h2>
+    <div class="grid md:grid-cols-3 gap-5 mb-8" id="poolsContainer">
+        <div class="card p-6 text-center" style="color: var(--muted);">Loading pools...</div>
+    </div>
+
+    <!-- Charts -->
+    <div class="grid lg:grid-cols-2 gap-5 mb-8">
+        <div class="card p-6">
+            <h3 class="font-bold mb-4">Profit Trend (Last 7 Days)</h3>
+            <canvas id="profitChart" height="200"></canvas>
+        </div>
+        <div class="card p-6">
+            <h3 class="font-bold mb-4">Investment by Pool</h3>
+            <canvas id="poolChart" height="200"></canvas>
+        </div>
+    </div>
+
+    <!-- Recent Profit History -->
+    <div class="card p-6">
+        <div class="flex items-center justify-between mb-4">
+            <h3 class="font-bold">Recent Profit History</h3>
+            <a href="/history" class="text-sm text-gold-400 hover:underline">View All</a>
+        </div>
+        <div id="profitHistoryList" class="space-y-2">
+            <p class="text-sm" style="color: var(--muted);">Loading...</p>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+// ===== AUTH CHECK =====
+const token = localStorage.getItem('token');
+if (!token) {
+    window.location.href = '/login';
+}
+
+const user = JSON.parse(localStorage.getItem('user') || '{}');
+document.getElementById('userName').textContent = user.name || 'User';
+document.getElementById('welcomeName').textContent = (user.name || 'User').split(' ')[0];
+document.getElementById('avatarInitial').textContent = (user.name || 'U')[0].toUpperCase();
+
+// ===== THEME TOGGLE =====
+const themeToggle = document.getElementById('themeToggle');
+const savedTheme = localStorage.getItem('theme') || 'dark';
+document.documentElement.setAttribute('data-theme', savedTheme);
+themeToggle.addEventListener('click', () => {
+    const current = document.documentElement.getAttribute('data-theme');
+    const next = current === 'dark' ? 'light' : 'dark';
+    document.documentElement.setAttribute('data-theme', next);
+    localStorage.setItem('theme', next);
+});
+
+// ===== PROFILE DROPDOWN =====
+document.getElementById('profileBtn').addEventListener('click', (e) => {
+    e.stopPropagation();
+    document.getElementById('profileMenu').classList.toggle('hidden');
+});
+document.addEventListener('click', () => {
+    document.getElementById('profileMenu').classList.add('hidden');
+});
+
+// ===== LOGOUT =====
+document.getElementById('logoutBtn').addEventListener('click', () => {
+    localStorage.removeItem('token');
+    localStorage.removeItem('user');
+    window.location.href = '/';
+});
+
+// ===== HELPER =====
+async function apiGet(url) {
+    const res = await fetch(url, {
+        headers: { 'Authorization': 'Bearer ' + token }
+    });
+    if (res.status === 401) {
+        localStorage.removeItem('token');
+        window.location.href = '/login';
+        return null;
+    }
+    return res.json();
+}
+
+function formatMoney(n) {
+    return '$' + (Number(n) || 0).toFixed(2);
+}
+
+// ===== LOAD DASHBOARD =====
+async function loadDashboard() {
+    const data = await apiGet('/api/user/dashboard');
+    if (!data) return;
+
+    document.getElementById('mainBalance').textContent = formatMoney(data.main_balance);
+    document.getElementById('profitBalance').textContent = formatMoney(data.profit_balance);
+    document.getElementById('totalInvested').textContent = formatMoney(data.total_investment);
+    document.getElementById('totalProfit').textContent = formatMoney(data.total_profit);
+}
+
+// ===== LOAD POOLS =====
+let poolData = [];
+async function loadPools() {
+    const pools = await apiGet('/api/user/pools');
+    if (!pools) return;
+    poolData = pools;
+
+    const container = document.getElementById('poolsContainer');
+    if (pools.length === 0) {
+        container.innerHTML = '<div class="card p-6 text-center col-span-3" style="color: var(--muted);">No pools available</div>';
+        return;
+    }
+
+    container.innerHTML = pools.map(pool => `
+        <div class="card p-6 relative overflow-hidden">
+            <div class="absolute top-0 right-0 w-24 h-24 bg-gold-400/5 rounded-full -mr-12 -mt-12"></div>
+            <div class="flex items-center gap-2 mb-3">
+                <div class="w-9 h-9 rounded-lg bg-gold-400/10 flex items-center justify-center">
+                    <i data-lucide="trending-up" class="w-5 h-5 text-gold-400"></i>
+                </div>
+                <h3 class="font-bold text-lg">${pool.name}</h3>
+            </div>
+            <div class="mb-4">
+                <div class="text-3xl font-extrabold gradient-text">${pool.daily_percent}%</div>
+                <div class="text-xs" style="color: var(--muted);">Daily profit</div>
+            </div>
+            <div class="space-y-1 text-xs mb-5" style="color: var(--muted);">
+                <div class="flex justify-between">
+                    <span>Min invest</span>
+                    <span class="font-medium" style="color: var(--text);">${formatMoney(pool.min_invest)}</span>
+                </div>
+                <div class="flex justify-between">
+                    <span>Max invest</span>
+                    <span class="font-medium" style="color: var(--text);">${formatMoney(pool.max_invest)}</span>
+                </div>
+            </div>
+            <a href="/invest?pool_id=${pool.id}"
+               class="block w-full text-center btn-gold py-2.5 rounded-lg text-sm">
+                Invest Now
+            </a>
+        </div>
+    `).join('');
+
+    lucide.createIcons();
+    renderPoolChart(pools);
+}
+
+// ===== PROFIT HISTORY + CHART =====
+async function loadProfitHistory() {
+    const history = await apiGet('/api/user/profit-history');
+    if (!history) return;
+
+    const list = document.getElementById('profitHistoryList');
+    if (history.length === 0) {
+        list.innerHTML = '<p class="text-sm" style="color: var(--muted);">No profit yet. Start investing to earn!</p>';
+    } else {
+        list.innerHTML = history.slice(0, 5).map(h => `
+            <div class="flex items-center justify-between p-3 rounded-lg" style="background: rgba(251,191,36,0.05);">
+                <div>
+                    <div class="font-semibold text-sm">+${formatMoney(h.profit_amount)}</div>
+                    <div class="text-xs" style="color: var(--muted);">${h.date} • ${h.percent}%</div>
+                </div>
+                <div class="text-xs px-2 py-1 rounded-full bg-green-500/10 text-green-400 border border-green-500/30">
+                    Profit
+                </div>
+            </div>
+        `).join('');
+    }
+
+    renderProfitChart(history);
+}
+
+// ===== CHARTS =====
+let profitChartInstance = null;
+let poolChartInstance = null;
+
+function renderProfitChart(history) {
+    // শেষ ৭ দিনের ডাটা বের করি
+    const daily = {};
+    history.forEach(h => {
+        daily[h.date] = (daily[h.date] || 0) + h.profit_amount;
+    });
+
+    const dates = Object.keys(daily).sort().slice(-7);
+    const values = dates.map(d => daily[d]);
+
+    const ctx = document.getElementById('profitChart').getContext('2d');
+    if (profitChartInstance) profitChartInstance.destroy();
+
+    profitChartInstance = new Chart(ctx, {
+        type: 'line',
+        data: {
+            labels: dates.length ? dates : ['No data'],
+            datasets: [{
+                label: 'Profit ($)',
+                data: values.length ? values : [0],
+                borderColor: '#fbbf24',
+                backgroundColor: 'rgba(251,191,36,0.1)',
+                fill: true,
+                tension: 0.4,
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: { legend: { display: false } },
+            scales: {
+                x: { ticks: { color: '#94a3b8' }, grid: { color: 'rgba(148,163,184,0.1)' } },
+                y: { ticks: { color: '#94a3b8' }, grid: { color: 'rgba(148,163,184,0.1)' } }
+            }
+        }
+    });
+}
+
+function renderPoolChart(pools) {
+    const ctx = document.getElementById('poolChart').getContext('2d');
+    if (poolChartInstance) poolChartInstance.destroy();
+
+    const labels = pools.map(p => p.name);
+    const data = pools.map(p => p.daily_percent);
+
+    poolChartInstance = new Chart(ctx, {
+        type: 'doughnut',
+        data: {
+            labels: labels.length ? labels : ['No pools'],
+            datasets: [{
+                data: data.length ? data : [1],
+                backgroundColor: ['#fbbf24', '#f59e0b', '#d97706', '#fcd34d'],
+                borderWidth: 0,
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: {
+                    position: 'bottom',
+                    labels: { color: '#94a3b8', padding: 15, font: { size: 12 } }
+                }
+            }
+        }
+    });
+}
+
+// ===== INIT =====
+loadDashboard();
+loadPools();
+loadProfitHistory();
+</script>
+{% endblock %}
