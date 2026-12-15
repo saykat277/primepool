@@ -33,3 +33,28 @@ def verify_page(request: Request):
 @router.get("/dashboard", response_class=HTMLResponse)
 def dashboard_page(request: Request):
     return templates.TemplateResponse("dashboard.html", {"request": request})
+
+
+@router.get("/deposit", response_class=HTMLResponse)
+def deposit_page(request: Request):
+    return templates.TemplateResponse("deposit.html", {"request": request})
+
+
+@router.get("/withdraw", response_class=HTMLResponse)
+def withdraw_page(request: Request):
+    return templates.TemplateResponse("withdraw.html", {"request": request})
+
+
+@router.get("/invest", response_class=HTMLResponse)
+def invest_page(request: Request):
+    return templates.TemplateResponse("invest.html", {"request": request})
+
+
+@router.get("/history", response_class=HTMLResponse)
+def history_page(request: Request):
+    return templates.TemplateResponse("history.html", {"request": request})
+
+
+@router.get("/profile", response_class=HTMLResponse)
+def profile_page(request: Request):
+    return templates.TemplateResponse("profile.html", {"request": request})

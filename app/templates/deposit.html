@@ -1,0 +1,227 @@
+{% extends "base.html" %}
+
+{% block title %}Deposit — PrimePool{% endblock %}
+
+{% block navbar %}
+<nav class="border-b sticky top-0 z-40 backdrop-blur-md" style="border-color: var(--border); background: rgba(11,17,32,0.85);">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-4 flex items-center justify-between">
+        <a href="/dashboard" class="flex items-center gap-2 text-xl font-bold">
+            <i data-lucide="gem" class="w-6 h-6 text-gold-400"></i>
+            <span class="gradient-text">PrimePool</span>
+        </a>
+        <a href="/dashboard" class="text-sm text-gold-400 hover:underline flex items-center gap-1">
+            <i data-lucide="arrow-left" class="w-4 h-4"></i> Back to Dashboard
+        </a>
+    </div>
+</nav>
+{% endblock %}
+
+{% block content %}
+<div class="max-w-3xl mx-auto px-4 sm:px-6 py-8">
+    <h1 class="text-3xl font-bold mb-2">Deposit</h1>
+    <p class="text-sm mb-8" style="color: var(--muted);">Add funds to your main balance</p>
+
+    <div class="grid md:grid-cols-2 gap-6">
+        <!-- Left: Form -->
+        <div class="card p-6">
+            <h2 class="font-bold text-lg mb-4">Deposit Request</h2>
+            <form id="depositForm" class="space-y-4">
+                <div>
+                    <label class="block text-sm font-medium mb-2">Amount ($)</label>
+                    <input type="number" id="amount" required min="10" step="0.01"
+                           class="w-full px-4 py-3 rounded-lg border bg-transparent focus:border-gold-400 focus:outline-none"
+                           style="border-color: var(--border);"
+                           placeholder="100" />
+                    <p class="text-xs mt-1" style="color: var(--muted);">Minimum $10</p>
+                </div>
+                <div>
+                    <label class="block text-sm font-medium mb-2">Payment Method</label>
+                    <select id="method" required
+                            class="w-full px-4 py-3 rounded-lg border bg-transparent focus:border-gold-400 focus:outline-none"
+                            style="border-color: var(--border);">
+                        <option value="">Select method</option>
+                        <option value="bKash">bKash</option>
+                        <option value="Nagad">Nagad</option>
+                        <option value="USDT">USDT</option>
+                    </select>
+                </div>
+
+                <!-- USDT Network (only for USDT) -->
+                <div id="networkDiv" class="hidden">
+                    <label class="block text-sm font-medium mb-2">USDT Network</label>
+                    <select id="network"
+                            class="w-full px-4 py-3 rounded-lg border bg-transparent focus:border-gold-400 focus:outline-none"
+                            style="border-color: var(--border);">
+                        <option value="">Select network</option>
+                        <option value="TRC20">TRC20</option>
+                        <option value="ERC20">ERC20</option>
+                        <option value="BEP20">BEP20</option>
+                    </select>
+                </div>
+
+                <div>
+                    <label class="block text-sm font-medium mb-2">Transaction ID (TrxID)</label>
+                    <input type="text" id="trx_id" required minlength="4"
+                           class="w-full px-4 py-3 rounded-lg border bg-transparent focus:border-gold-400 focus:outline-none"
+                           style="border-color: var(--border);"
+                           placeholder="Your transaction ID" />
+                </div>
+
+                <div id="depositError" class="hidden bg-red-500/10 border border-red-500/40 text-red-400 rounded-lg p-3 text-sm"></div>
+                <div id="depositSuccess" class="hidden bg-green-500/10 border border-green-500/40 text-green-400 rounded-lg p-3 text-sm"></div>
+
+                <button type="submit" id="depositBtn" class="btn-gold w-full py-3 rounded-lg">
+                    Submit Deposit Request
+                </button>
+            </form>
+        </div>
+
+        <!-- Right: Payment Info -->
+        <div class="card p-6">
+            <h2 class="font-bold text-lg mb-4">Payment Address</h2>
+            <div id="addressDisplay" class="space-y-4">
+                <p class="text-sm" style="color: var(--muted);">Select a payment method to see the address.</p>
+            </div>
+            <div class="mt-6 p-4 rounded-lg bg-gold-400/5 border border-gold-400/20">
+                <p class="text-xs" style="color: var(--muted);">
+                    ⚠️ Send the exact amount to the address shown. Your deposit will be verified manually by an admin.
+                </p>
+            </div>
+        </div>
+    </div>
+
+    <!-- My Deposits -->
+    <div class="card p-6 mt-6">
+        <h2 class="font-bold text-lg mb-4">My Deposit History</h2>
+        <div id="depositList" class="space-y-2">
+            <p class="text-sm" style="color: var(--muted);">Loading...</p>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+const token = localStorage.getItem('token');
+if (!token) window.location.href = '/login';
+
+async function api(url, options = {}) {
+    const res = await fetch(url, {
+        ...options,
+        headers: {
+            'Authorization': 'Bearer ' + token,
+            'Content-Type': 'application/json',
+            ...(options.headers || {})
+        }
+    });
+    if (res.status === 401) { window.location.href = '/login'; return null; }
+    return res;
+}
+
+let wallets = [];
+
+async function loadMethods() {
+    const res = await api('/api/deposit/methods');
+    if (!res) return;
+    wallets = await res.json();
+}
+
+async function loadDepositHistory() {
+    const res = await api('/api/deposit/my');
+    if (!res) return;
+    const deposits = await res.json();
+    const list = document.getElementById('depositList');
+    if (deposits.length === 0) {
+        list.innerHTML = '<p class="text-sm" style="color: var(--muted);">No deposits yet.</p>';
+        return;
+    }
+    list.innerHTML = deposits.map(d => {
+        const statusColor = d.status === 'approved' ? 'green' : d.status === 'rejected' ? 'red' : 'yellow';
+        return `
+        <div class="flex items-center justify-between p-3 rounded-lg" style="background: rgba(255,255,255,0.02); border: 1px solid var(--border);">
+            <div>
+                <div class="font-semibold text-sm">$${d.amount.toFixed(2)} • ${d.method}${d.network ? ' (' + d.network + ')' : ''}</div>
+                <div class="text-xs" style="color: var(--muted);">${d.reference} • ${new Date(d.created_at).toLocaleString()}</div>
+                ${d.admin_note ? `<div class="text-xs mt-1" style="color: var(--muted);">Note: ${d.admin_note}</div>` : ''}
+            </div>
+            <span class="px-2 py-1 rounded-full text-xs font-medium bg-${statusColor}-500/10 text-${statusColor}-400 border border-${statusColor}-500/30">${d.status}</span>
+        </div>`;
+    }).join('');
+}
+
+function updateAddressDisplay() {
+    const method = document.getElementById('method').value;
+    const network = document.getElementById('network').value;
+    const box = document.getElementById('addressDisplay');
+
+    if (!method) {
+        box.innerHTML = '<p class="text-sm" style="color: var(--muted);">Select a payment method to see the address.</p>';
+        return;
+    }
+
+    const matching = wallets.filter(w => w.method === method && (!network || w.network === network));
+    if (matching.length === 0) {
+        box.innerHTML = '<p class="text-sm" style="color: var(--muted);">No address set for this method yet.</p>';
+        return;
+    }
+    box.innerHTML = matching.map(w => `
+        <div class="p-3 rounded-lg" style="background: rgba(251,191,36,0.05); border: 1px solid rgba(251,191,36,0.2);">
+            <div class="text-xs mb-1" style="color: var(--muted);">${w.method}${w.network ? ' • ' + w.network : ''}</div>
+            <div class="font-mono text-sm break-all">${w.address}</div>
+        </div>
+    `).join('');
+}
+
+document.getElementById('method').addEventListener('change', (e) => {
+    const networkDiv = document.getElementById('networkDiv');
+    if (e.target.value === 'USDT') {
+        networkDiv.classList.remove('hidden');
+    } else {
+        networkDiv.classList.add('hidden');
+        document.getElementById('network').value = '';
+    }
+    updateAddressDisplay();
+});
+document.getElementById('network').addEventListener('change', updateAddressDisplay);
+
+document.getElementById('depositForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const btn = document.getElementById('depositBtn');
+    const errBox = document.getElementById('depositError');
+    const okBox = document.getElementById('depositSuccess');
+    errBox.classList.add('hidden');
+    okBox.classList.add('hidden');
+    btn.disabled = true;
+    btn.textContent = 'Submitting...';
+
+    const payload = {
+        amount: parseFloat(document.getElementById('amount').value),
+        method: document.getElementById('method').value,
+        network: document.getElementById('method').value === 'USDT' ? document.getElementById('network').value : null,
+        trx_id: document.getElementById('trx_id').value.trim()
+    };
+
+    const res = await api('/api/deposit/create', { method: 'POST', body: JSON.stringify(payload) });
+    const data = await res.json();
+
+    if (!res.ok) {
+        errBox.textContent = data.detail || 'Failed to create deposit';
+        errBox.classList.remove('hidden');
+        btn.disabled = false;
+        btn.textContent = 'Submit Deposit Request';
+        return;
+    }
+
+    okBox.textContent = 'Deposit request submitted! Waiting for admin approval.';
+    okBox.classList.remove('hidden');
+    document.getElementById('depositForm').reset();
+    updateAddressDisplay();
+    loadDepositHistory();
+    btn.disabled = false;
+    btn.textContent = 'Submit Deposit Request';
+});
+
+loadMethods();
+loadDepositHistory();
+</script>
+{% endblock %}

@@ -1,0 +1,140 @@
+{% extends "base.html" %}
+
+{% block title %}Transaction History — PrimePool{% endblock %}
+
+{% block navbar %}
+<nav class="border-b sticky top-0 z-40 backdrop-blur-md" style="border-color: var(--border); background: rgba(11,17,32,0.85);">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-4 flex items-center justify-between">
+        <a href="/dashboard" class="flex items-center gap-2 text-xl font-bold">
+            <i data-lucide="gem" class="w-6 h-6 text-gold-400"></i>
+            <span class="gradient-text">PrimePool</span>
+        </a>
+        <a href="/dashboard" class="text-sm text-gold-400 hover:underline flex items-center gap-1">
+            <i data-lucide="arrow-left" class="w-4 h-4"></i> Back to Dashboard
+        </a>
+    </div>
+</nav>
+{% endblock %}
+
+{% block content %}
+<div class="max-w-7xl mx-auto px-4 sm:px-6 py-8">
+    <h1 class="text-3xl font-bold mb-2">Transaction History</h1>
+    <p class="text-sm mb-8" style="color: var(--muted);">All your deposits, withdrawals, investments, and profits</p>
+
+    <div class="grid md:grid-cols-2 gap-6">
+        <div class="card p-6">
+            <h2 class="font-bold text-lg mb-4 flex items-center gap-2">
+                <i data-lucide="arrow-down-circle" class="w-5 h-5 text-green-400"></i> Deposits
+            </h2>
+            <div id="depositsList" class="space-y-2"><p class="text-sm" style="color: var(--muted);">Loading...</p></div>
+        </div>
+
+        <div class="card p-6">
+            <h2 class="font-bold text-lg mb-4 flex items-center gap-2">
+                <i data-lucide="arrow-up-circle" class="w-5 h-5 text-red-400"></i> Withdrawals
+            </h2>
+            <div id="withdrawsList" class="space-y-2"><p class="text-sm" style="color: var(--muted);">Loading...</p></div>
+        </div>
+
+        <div class="card p-6">
+            <h2 class="font-bold text-lg mb-4 flex items-center gap-2">
+                <i data-lucide="layers" class="w-5 h-5 text-blue-400"></i> Investments
+            </h2>
+            <div id="investmentsList" class="space-y-2"><p class="text-sm" style="color: var(--muted);">Loading...</p></div>
+        </div>
+
+        <div class="card p-6">
+            <h2 class="font-bold text-lg mb-4 flex items-center gap-2">
+                <i data-lucide="trending-up" class="w-5 h-5 text-gold-400"></i> Profit History
+            </h2>
+            <div id="profitsList" class="space-y-2"><p class="text-sm" style="color: var(--muted);">Loading...</p></div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+const token = localStorage.getItem('token');
+if (!token) window.location.href = '/login';
+
+async function api(url) {
+    const res = await fetch(url, { headers: { 'Authorization': 'Bearer ' + token } });
+    if (res.status === 401) { window.location.href = '/login'; return null; }
+    return res.json();
+}
+
+function statusBadge(status) {
+    const color = status === 'approved' ? 'green' : status === 'rejected' ? 'red' : 'yellow';
+    return `<span class="px-2 py-1 rounded-full text-xs font-medium bg-${color}-500/10 text-${color}-400 border border-${color}-500/30">${status}</span>`;
+}
+
+async function loadDeposits() {
+    const data = await api('/api/deposit/my');
+    if (!data) return;
+    document.getElementById('depositsList').innerHTML = data.length === 0
+        ? '<p class="text-sm" style="color: var(--muted);">None</p>'
+        : data.map(d => `
+            <div class="flex items-center justify-between p-3 rounded-lg" style="background: rgba(255,255,255,0.02); border: 1px solid var(--border);">
+                <div>
+                    <div class="font-semibold text-sm">$${d.amount.toFixed(2)} • ${d.method}</div>
+                    <div class="text-xs" style="color: var(--muted);">${d.reference} • ${new Date(d.created_at).toLocaleDateString()}</div>
+                </div>
+                ${statusBadge(d.status)}
+            </div>
+        `).join('');
+}
+
+async function loadWithdraws() {
+    const data = await api('/api/withdraw/my');
+    if (!data) return;
+    document.getElementById('withdrawsList').innerHTML = data.length === 0
+        ? '<p class="text-sm" style="color: var(--muted);">None</p>'
+        : data.map(w => `
+            <div class="flex items-center justify-between p-3 rounded-lg" style="background: rgba(255,255,255,0.02); border: 1px solid var(--border);">
+                <div>
+                    <div class="font-semibold text-sm">$${w.amount.toFixed(2)} • ${w.method}</div>
+                    <div class="text-xs" style="color: var(--muted);">${w.reference} • ${new Date(w.created_at).toLocaleDateString()}</div>
+                </div>
+                ${statusBadge(w.status)}
+            </div>
+        `).join('');
+}
+
+async function loadInvestments() {
+    const data = await api('/api/user/investments');
+    if (!data) return;
+    document.getElementById('investmentsList').innerHTML = data.length === 0
+        ? '<p class="text-sm" style="color: var(--muted);">None</p>'
+        : data.map(inv => `
+            <div class="flex items-center justify-between p-3 rounded-lg" style="background: rgba(255,255,255,0.02); border: 1px solid var(--border);">
+                <div>
+                    <div class="font-semibold text-sm">$${inv.amount.toFixed(2)} • Pool #${inv.pool_id}</div>
+                    <div class="text-xs" style="color: var(--muted);">${new Date(inv.created_at).toLocaleDateString()}</div>
+                </div>
+                <span class="px-2 py-1 rounded-full text-xs font-medium bg-gold-400/10 text-gold-400 border border-gold-400/30">Active</span>
+            </div>
+        `).join('');
+}
+
+async function loadProfits() {
+    const data = await api('/api/user/profit-history');
+    if (!data) return;
+    document.getElementById('profitsList').innerHTML = data.length === 0
+        ? '<p class="text-sm" style="color: var(--muted);">None</p>'
+        : data.map(p => `
+            <div class="flex items-center justify-between p-3 rounded-lg" style="background: rgba(251,191,36,0.05); border: 1px solid rgba(251,191,36,0.2);">
+                <div>
+                    <div class="font-semibold text-sm text-gold-400">+$${p.profit_amount.toFixed(2)}</div>
+                    <div class="text-xs" style="color: var(--muted);">${p.date} • ${p.percent}% • Pool #${p.pool_id}</div>
+                </div>
+            </div>
+        `).join('');
+}
+
+loadDeposits();
+loadWithdraws();
+loadInvestments();
+loadProfits();
+</script>
+{% endblock %}

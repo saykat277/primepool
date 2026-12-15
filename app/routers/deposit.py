@@ -65,3 +65,5 @@ def my_deposits(
     return db.query(models.Deposit).filter(
         models.Deposit.user_id == current_user.id
     ).order_by(models.Deposit.created_at.desc()).all()
+
+    

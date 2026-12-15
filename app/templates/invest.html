@@ -1,0 +1,197 @@
+{% extends "base.html" %}
+
+{% block title %}Invest — PrimePool{% endblock %}
+
+{% block navbar %}
+<nav class="border-b sticky top-0 z-40 backdrop-blur-md" style="border-color: var(--border); background: rgba(11,17,32,0.85);">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-4 flex items-center justify-between">
+        <a href="/dashboard" class="flex items-center gap-2 text-xl font-bold">
+            <i data-lucide="gem" class="w-6 h-6 text-gold-400"></i>
+            <span class="gradient-text">PrimePool</span>
+        </a>
+        <a href="/dashboard" class="text-sm text-gold-400 hover:underline flex items-center gap-1">
+            <i data-lucide="arrow-left" class="w-4 h-4"></i> Back to Dashboard
+        </a>
+    </div>
+</nav>
+{% endblock %}
+
+{% block content %}
+<div class="max-w-3xl mx-auto px-4 sm:px-6 py-8">
+    <h1 class="text-3xl font-bold mb-2">Invest</h1>
+    <p class="text-sm mb-8" style="color: var(--muted);">Choose a pool and invest from your main balance</p>
+
+    <div class="card p-6 mb-6">
+        <div class="flex items-center justify-between">
+            <div>
+                <div class="text-sm" style="color: var(--muted);">Available Main Balance</div>
+                <div class="text-3xl font-bold gradient-text" id="mainBalance">$0.00</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="card p-6">
+        <h2 class="font-bold text-lg mb-4">New Investment</h2>
+        <form id="investForm" class="space-y-4">
+            <div>
+                <label class="block text-sm font-medium mb-2">Select Pool</label>
+                <select id="poolSelect" required
+                        class="w-full px-4 py-3 rounded-lg border bg-transparent focus:border-gold-400 focus:outline-none"
+                        style="border-color: var(--border);">
+                    <option value="">Loading pools...</option>
+                </select>
+            </div>
+            <div>
+                <label class="block text-sm font-medium mb-2">Amount ($)</label>
+                <input type="number" id="amount" required step="0.01" min="1"
+                       class="w-full px-4 py-3 rounded-lg border bg-transparent focus:border-gold-400 focus:outline-none"
+                       style="border-color: var(--border);"
+                       placeholder="50" />
+                <p class="text-xs mt-1" id="poolLimits" style="color: var(--muted);"></p>
+            </div>
+
+            <div id="investError" class="hidden bg-red-500/10 border border-red-500/40 text-red-400 rounded-lg p-3 text-sm"></div>
+            <div id="investSuccess" class="hidden bg-green-500/10 border border-green-500/40 text-green-400 rounded-lg p-3 text-sm"></div>
+
+            <button type="submit" id="investBtn" class="btn-gold w-full py-3 rounded-lg">
+                Invest Now
+            </button>
+        </form>
+    </div>
+
+    <div class="card p-6 mt-6">
+        <h2 class="font-bold text-lg mb-4">My Investments</h2>
+        <div id="investmentList" class="space-y-2">
+            <p class="text-sm" style="color: var(--muted);">Loading...</p>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+const token = localStorage.getItem('token');
+if (!token) window.location.href = '/login';
+
+async function api(url, options = {}) {
+    const res = await fetch(url, {
+        ...options,
+        headers: {
+            'Authorization': 'Bearer ' + token,
+            'Content-Type': 'application/json',
+            ...(options.headers || {})
+        }
+    });
+    if (res.status === 401) { window.location.href = '/login'; return null; }
+    return res;
+}
+
+let pools = [];
+
+async function loadBalance() {
+    const res = await api('/api/user/dashboard');
+    if (!res) return;
+    const data = await res.json();
+    document.getElementById('mainBalance').textContent = '$' + data.main_balance.toFixed(2);
+}
+
+async function loadPools() {
+    const res = await api('/api/user/pools');
+    if (!res) return;
+    pools = await res.json();
+
+    const select = document.getElementById('poolSelect');
+    if (pools.length === 0) {
+        select.innerHTML = '<option value="">No pools available</option>';
+        return;
+    }
+    select.innerHTML = '<option value="">Select pool</option>' +
+        pools.map(p => `<option value="${p.id}">${p.name} — ${p.daily_percent}% daily</option>`).join('');
+
+    // URL থেকে pool_id থাকলে সিলেক্ট করে দিই
+    const params = new URLSearchParams(window.location.search);
+    const preId = params.get('pool_id');
+    if (preId) {
+        select.value = preId;
+        updateLimits();
+    }
+}
+
+function updateLimits() {
+    const poolId = parseInt(document.getElementById('poolSelect').value);
+    const pool = pools.find(p => p.id === poolId);
+    const limits = document.getElementById('poolLimits');
+    const amountInput = document.getElementById('amount');
+
+    if (!pool) {
+        limits.textContent = '';
+        return;
+    }
+    limits.textContent = `Min: $${pool.min_invest.toFixed(2)} • Max: $${pool.max_invest.toFixed(2)}`;
+    amountInput.min = pool.min_invest;
+    amountInput.max = pool.max_invest;
+}
+
+document.getElementById('poolSelect').addEventListener('change', updateLimits);
+
+async function loadInvestments() {
+    const res = await api('/api/user/investments');
+    if (!res) return;
+    const investments = await res.json();
+    const list = document.getElementById('investmentList');
+    if (investments.length === 0) {
+        list.innerHTML = '<p class="text-sm" style="color: var(--muted);">No investments yet.</p>';
+        return;
+    }
+    list.innerHTML = investments.map(inv => {
+        const pool = pools.find(p => p.id === inv.pool_id);
+        return `
+        <div class="flex items-center justify-between p-3 rounded-lg" style="background: rgba(255,255,255,0.02); border: 1px solid var(--border);">
+            <div>
+                <div class="font-semibold text-sm">$${inv.amount.toFixed(2)} • ${pool ? pool.name : 'Pool #' + inv.pool_id}</div>
+                <div class="text-xs" style="color: var(--muted);">${new Date(inv.created_at).toLocaleString()}</div>
+            </div>
+            <span class="px-2 py-1 rounded-full text-xs font-medium bg-gold-400/10 text-gold-400 border border-gold-400/30">Active</span>
+        </div>`;
+    }).join('');
+}
+
+document.getElementById('investForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const btn = document.getElementById('investBtn');
+    const errBox = document.getElementById('investError');
+    const okBox = document.getElementById('investSuccess');
+    errBox.classList.add('hidden');
+    okBox.classList.add('hidden');
+    btn.disabled = true;
+    btn.textContent = 'Investing...';
+
+    const payload = {
+        pool_id: parseInt(document.getElementById('poolSelect').value),
+        amount: parseFloat(document.getElementById('amount').value)
+    };
+
+    const res = await api('/api/user/invest', { method: 'POST', body: JSON.stringify(payload) });
+    const data = await res.json();
+
+    if (!res.ok) {
+        errBox.textContent = data.detail || 'Investment failed';
+        errBox.classList.remove('hidden');
+        btn.disabled = false;
+        btn.textContent = 'Invest Now';
+        return;
+    }
+
+    okBox.textContent = 'Investment successful!';
+    okBox.classList.remove('hidden');
+    document.getElementById('investForm').reset();
+    document.getElementById('poolLimits').textContent = '';
+    loadBalance();
+    loadInvestments();
+    btn.disabled = false;
+    btn.textContent = 'Invest Now';
+});
+
+loadBalance().then(loadPools).then(loadInvestments);
+</script>
+{% endblock %}
