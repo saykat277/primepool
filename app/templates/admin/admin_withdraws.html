@@ -1,0 +1,88 @@
+{% extends "admin/admin_base.html" %}
+{% set active = 'withdraws' %}
+
+{% block title %}Withdraws — Admin{% endblock %}
+
+{% block content %}
+<h1 class="text-3xl font-bold mb-6">Withdraw Requests</h1>
+
+<div class="flex gap-2 mb-6">
+    <button onclick="filterBy('')" class="px-4 py-2 rounded-lg border text-sm" style="border-color: var(--border);">All</button>
+    <button onclick="filterBy('pending')" class="px-4 py-2 rounded-lg border text-sm" style="border-color: var(--border);">Pending</button>
+    <button onclick="filterBy('approved')" class="px-4 py-2 rounded-lg border text-sm" style="border-color: var(--border);">Approved</button>
+    <button onclick="filterBy('rejected')" class="px-4 py-2 rounded-lg border text-sm" style="border-color: var(--border);">Rejected</button>
+</div>
+
+<div class="card p-4" id="withdrawsTable">
+    <p class="text-sm" style="color: var(--muted);">Loading...</p>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+let currentFilter = '';
+
+async function loadWithdraws() {
+    const url = currentFilter ? `/api/admin/withdraws?status=${currentFilter}` : '/api/admin/withdraws';
+    const res = await adminApi(url);
+    if (!res) return;
+    const withdraws = await res.json();
+
+    const box = document.getElementById('withdrawsTable');
+    if (withdraws.length === 0) {
+        box.innerHTML = '<p class="text-sm" style="color: var(--muted);">No withdraws found</p>';
+        return;
+    }
+
+    box.innerHTML = withdraws.map(w => {
+        const statusColor = w.status === 'approved' ? 'green' : w.status === 'rejected' ? 'red' : 'yellow';
+        return `
+        <div class="p-4 border-b last:border-b-0" style="border-color: var(--border);">
+            <div class="flex flex-wrap justify-between gap-4">
+                <div>
+                    <div class="font-bold">$${w.amount.toFixed(2)} • ${w.method}${w.network ? ' (' + w.network + ')' : ''}</div>
+                    <div class="text-xs mt-1" style="color: var(--muted);">
+                        Ref: ${w.reference} • User #${w.user_id}<br>
+                        Account: ${w.account_number || 'N/A'}${w.binance_id ? ' • Binance: ' + w.binance_id : ''}<br>
+                        ${new Date(w.created_at).toLocaleString()}
+                    </div>
+                </div>
+                <div class="flex items-center gap-3">
+                    <span class="px-3 py-1 rounded-full text-xs font-medium bg-${statusColor}-500/10 text-${statusColor}-400 border border-${statusColor}-500/30">
+                        ${w.status}
+                    </span>
+                    ${w.status === 'pending' ? `
+                    <button onclick="actionWithdraw(${w.id}, 'approved')" class="btn-gold px-4 py-2 rounded-lg text-xs">Approve</button>
+                    <button onclick="actionWithdraw(${w.id}, 'rejected')" class="px-4 py-2 rounded-lg text-xs border border-red-500/40 text-red-400 hover:bg-red-500/10">Reject</button>
+                    ` : ''}
+                </div>
+            </div>
+        </div>
+        `;
+    }).join('');
+}
+
+async function actionWithdraw(id, status) {
+    const note = status === 'rejected' ? prompt('Reason for rejection (optional):') || '' : 'Sent';
+    const res = await adminApi(`/api/admin/withdraws/${id}`, {
+        method: 'PUT',
+        body: JSON.stringify({ status, admin_note: note, internal_note: '' })
+    });
+    if (!res) return;
+    const data = await res.json();
+    if (res.ok) {
+        alert(data.message);
+        loadWithdraws();
+    } else {
+        alert(data.detail || 'Action failed');
+    }
+}
+
+function filterBy(status) {
+    currentFilter = status;
+    loadWithdraws();
+}
+
+loadWithdraws();
+</script>
+{% endblock %}

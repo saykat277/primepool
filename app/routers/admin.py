@@ -342,3 +342,117 @@ def apply_profit(
     add_log(db, admin.id, "apply_profit", f"pool_id={pool.id}, percent={data.percent}, users={applied}")
     db.commit()
     return {"message": f"Profit applied to {applied} users"}
+    # ============ WALLET ADDRESSES ============
+
+@router.get("/wallets")
+def list_wallets(
+    admin: models.User = Depends(get_current_admin),
+    db: Session = Depends(get_db),
+):
+    return db.query(models.WalletAddress).all()
+
+
+@router.post("/wallets")
+def upsert_wallet(
+    method: str,
+    address: str,
+    network: str = None,
+    admin: models.User = Depends(get_current_admin),
+    db: Session = Depends(get_db),
+):
+    # একই method+network থাকলে আপডেট, নাহলে নতুন
+    existing = db.query(models.WalletAddress).filter(
+        models.WalletAddress.method == method,
+        models.WalletAddress.network == network,
+    ).first()
+
+    if existing:
+        existing.address = address
+        existing.is_active = True
+    else:
+        db.add(models.WalletAddress(
+            method=method,
+            network=network,
+            address=address,
+            is_active=True,
+        ))
+
+    add_log(db, admin.id, "upsert_wallet", f"method={method}, network={network}")
+    db.commit()
+    return {"message": "Wallet saved"}
+
+
+@router.delete("/wallets/{wallet_id}")
+def delete_wallet(
+    wallet_id: int,
+    admin: models.User = Depends(get_current_admin),
+    db: Session = Depends(get_db),
+):
+    w = db.query(models.WalletAddress).filter(models.WalletAddress.id == wallet_id).first()
+    if not w:
+        raise HTTPException(status_code=404, detail="Wallet not found")
+    db.delete(w)
+    db.commit()
+    return {"message": "Wallet deleted"}
+
+
+# ============ SITE SETTINGS ============
+
+@router.get("/settings")
+def get_settings(
+    admin: models.User = Depends(get_current_admin),
+    db: Session = Depends(get_db),
+):
+    rows = db.query(models.SiteSetting).all()
+    return {r.key: r.value for r in rows}
+
+
+@router.post("/settings")
+def update_settings(
+    settings_data: dict,
+    admin: models.User = Depends(get_current_admin),
+    db: Session = Depends(get_db),
+):
+    for key, value in settings_data.items():
+        existing = db.query(models.SiteSetting).filter(
+            models.SiteSetting.key == key
+        ).first()
+        if existing:
+            existing.value = str(value)
+        else:
+            db.add(models.SiteSetting(key=key, value=str(value)))
+    add_log(db, admin.id, "update_settings", str(list(settings_data.keys())))
+    db.commit()
+    return {"message": "Settings saved"}
+
+
+# ============ RECENT ACTIVITY ============
+
+@router.get("/recent-activity")
+def recent_activity(
+    admin: models.User = Depends(get_current_admin),
+    db: Session = Depends(get_db),
+):
+    recent_deposits = db.query(models.Deposit).order_by(
+        models.Deposit.created_at.desc()
+    ).limit(5).all()
+    recent_withdraws = db.query(models.Withdraw).order_by(
+        models.Withdraw.created_at.desc()
+    ).limit(5).all()
+
+    return {
+        "deposits": [
+            {
+                "id": d.id, "reference": d.reference, "amount": d.amount,
+                "user_id": d.user_id, "status": d.status.value,
+                "created_at": d.created_at.isoformat(),
+            } for d in recent_deposits
+        ],
+        "withdraws": [
+            {
+                "id": w.id, "reference": w.reference, "amount": w.amount,
+                "user_id": w.user_id, "status": w.status.value,
+                "created_at": w.created_at.isoformat(),
+            } for w in recent_withdraws
+        ],
+    }

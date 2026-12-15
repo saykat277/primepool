@@ -1,0 +1,107 @@
+{% extends "admin/admin_base.html" %}
+{% set active = 'overview' %}
+
+{% block title %}Overview — Admin{% endblock %}
+
+{% block content %}
+<h1 class="text-3xl font-bold mb-2">Overview</h1>
+<p class="text-sm mb-8" style="color: var(--muted);">Platform summary</p>
+
+<div class="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
+    <div class="card p-5">
+        <div class="text-xs mb-1" style="color: var(--muted);">Total Users</div>
+        <div class="text-2xl font-bold" id="totalUsers">0</div>
+    </div>
+    <div class="card p-5">
+        <div class="text-xs mb-1" style="color: var(--muted);">Total Deposits</div>
+        <div class="text-2xl font-bold text-green-400" id="totalDeposits">$0</div>
+    </div>
+    <div class="card p-5">
+        <div class="text-xs mb-1" style="color: var(--muted);">Total Withdraws</div>
+        <div class="text-2xl font-bold text-red-400" id="totalWithdraws">$0</div>
+    </div>
+    <div class="card p-5">
+        <div class="text-xs mb-1" style="color: var(--muted);">Total Investments</div>
+        <div class="text-2xl font-bold text-blue-400" id="totalInvestments">$0</div>
+    </div>
+</div>
+
+<div class="grid grid-cols-2 gap-4 mb-8">
+    <div class="card p-5">
+        <div class="text-xs mb-1" style="color: var(--muted);">Pending Deposits</div>
+        <div class="text-2xl font-bold text-yellow-400" id="pendingDeposits">0</div>
+    </div>
+    <div class="card p-5">
+        <div class="text-xs mb-1" style="color: var(--muted);">Pending Withdraws</div>
+        <div class="text-2xl font-bold text-yellow-400" id="pendingWithdraws">0</div>
+    </div>
+</div>
+
+<div class="grid lg:grid-cols-2 gap-6">
+    <div class="card p-6">
+        <h2 class="font-bold mb-4">Recent Deposits</h2>
+        <div id="recentDeposits" class="space-y-2"><p class="text-sm" style="color: var(--muted);">Loading...</p></div>
+    </div>
+    <div class="card p-6">
+        <h2 class="font-bold mb-4">Recent Withdraws</h2>
+        <div id="recentWithdraws" class="space-y-2"><p class="text-sm" style="color: var(--muted);">Loading...</p></div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+async function loadOverview() {
+    const res = await adminApi('/api/admin/overview');
+    if (!res) return;
+    const data = await res.json();
+    document.getElementById('totalUsers').textContent = data.total_users;
+    document.getElementById('totalDeposits').textContent = '$' + data.total_deposits.toFixed(2);
+    document.getElementById('totalWithdraws').textContent = '$' + data.total_withdraws.toFixed(2);
+    document.getElementById('totalInvestments').textContent = '$' + data.total_investments.toFixed(2);
+    document.getElementById('pendingDeposits').textContent = data.pending_deposits;
+    document.getElementById('pendingWithdraws').textContent = data.pending_withdraws;
+}
+
+async function loadActivity() {
+    const res = await adminApi('/api/admin/recent-activity');
+    if (!res) return;
+    const data = await res.json();
+
+    const depBox = document.getElementById('recentDeposits');
+    depBox.innerHTML = data.deposits.length === 0
+        ? '<p class="text-sm" style="color: var(--muted);">No deposits yet</p>'
+        : data.deposits.map(d => `
+            <div class="flex justify-between items-center p-3 rounded-lg" style="background: rgba(255,255,255,0.02); border: 1px solid var(--border);">
+                <div>
+                    <div class="text-sm font-semibold">${d.reference}</div>
+                    <div class="text-xs" style="color: var(--muted);">User #${d.user_id}</div>
+                </div>
+                <div class="text-right">
+                    <div class="font-bold text-green-400">$${d.amount.toFixed(2)}</div>
+                    <div class="text-xs" style="color: var(--muted);">${d.status}</div>
+                </div>
+            </div>
+        `).join('');
+
+    const wdrBox = document.getElementById('recentWithdraws');
+    wdrBox.innerHTML = data.withdraws.length === 0
+        ? '<p class="text-sm" style="color: var(--muted);">No withdraws yet</p>'
+        : data.withdraws.map(w => `
+            <div class="flex justify-between items-center p-3 rounded-lg" style="background: rgba(255,255,255,0.02); border: 1px solid var(--border);">
+                <div>
+                    <div class="text-sm font-semibold">${w.reference}</div>
+                    <div class="text-xs" style="color: var(--muted);">User #${w.user_id}</div>
+                </div>
+                <div class="text-right">
+                    <div class="font-bold text-red-400">$${w.amount.toFixed(2)}</div>
+                    <div class="text-xs" style="color: var(--muted);">${w.status}</div>
+                </div>
+            </div>
+        `).join('');
+}
+
+loadOverview();
+loadActivity();
+</script>
+{% endblock %}

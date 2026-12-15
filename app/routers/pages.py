@@ -58,3 +58,36 @@ def history_page(request: Request):
 @router.get("/profile", response_class=HTMLResponse)
 def profile_page(request: Request):
     return templates.TemplateResponse("profile.html", {"request": request})
+    @router.get("/admin", response_class=HTMLResponse)
+def admin_overview_page(request: Request):
+    return templates.TemplateResponse("admin/admin_overview.html", {"request": request})
+
+
+@router.get("/admin/users", response_class=HTMLResponse)
+def admin_users_page(request: Request):
+    return templates.TemplateResponse("admin/admin_users.html", {"request": request})
+
+
+@router.get("/admin/deposits", response_class=HTMLResponse)
+def admin_deposits_page(request: Request):
+    return templates.TemplateResponse("admin/admin_deposits.html", {"request": request})
+
+
+@router.get("/admin/withdraws", response_class=HTMLResponse)
+def admin_withdraws_page(request: Request):
+    return templates.TemplateResponse("admin/admin_withdraws.html", {"request": request})
+
+
+@router.get("/admin/pools", response_class=HTMLResponse)
+def admin_pools_page(request: Request):
+    return templates.TemplateResponse("admin/admin_pools.html", {"request": request})
+
+
+@router.get("/admin/profit", response_class=HTMLResponse)
+def admin_profit_page(request: Request):
+    return templates.TemplateResponse("admin/admin_profit.html", {"request": request})
+
+
+@router.get("/admin/wallets", response_class=HTMLResponse)
+def admin_wallets_page(request: Request):
+    return templates.TemplateResponse("admin/admin_wallets.html", {"request": request})

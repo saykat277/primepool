@@ -1,0 +1,88 @@
+{% extends "admin/admin_base.html" %}
+{% set active = 'users' %}
+
+{% block title %}Users — Admin{% endblock %}
+
+{% block content %}
+<h1 class="text-3xl font-bold mb-6">Users</h1>
+
+<div class="card p-4" id="usersTable">
+    <p class="text-sm" style="color: var(--muted);">Loading...</p>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+async function loadUsers() {
+    const res = await adminApi('/api/admin/users');
+    if (!res) return;
+    const users = await res.json();
+
+    const box = document.getElementById('usersTable');
+    if (users.length === 0) {
+        box.innerHTML = '<p class="text-sm" style="color: var(--muted);">No users yet</p>';
+        return;
+    }
+
+    box.innerHTML = users.map(u => {
+        const statusColor = u.status === 'active' ? 'green' : 'red';
+        return `
+        <div class="p-4 border-b last:border-b-0" style="border-color: var(--border);">
+            <div class="flex flex-wrap justify-between gap-4">
+                <div>
+                    <div class="font-bold">${u.name} <span class="text-xs" style="color: var(--muted);">#${u.id}</span></div>
+                    <div class="text-xs mt-1" style="color: var(--muted);">
+                        ${u.email} • Phone: ${u.phone || 'N/A'}<br>
+                        Main: $${u.main_balance.toFixed(2)} • Profit: $${u.profit_balance.toFixed(2)}<br>
+                        Joined: ${new Date(u.created_at).toLocaleDateString()}
+                    </div>
+                </div>
+                <div class="flex items-center gap-3 flex-wrap">
+                    <span class="px-3 py-1 rounded-full text-xs font-medium bg-${statusColor}-500/10 text-${statusColor}-400 border border-${statusColor}-500/30">${u.status}</span>
+                    ${u.status === 'active' ?
+                        `<button onclick="changeStatus(${u.id}, 'blocked')" class="px-3 py-1.5 rounded-lg text-xs border border-red-500/40 text-red-400 hover:bg-red-500/10">Block</button>` :
+                        `<button onclick="changeStatus(${u.id}, 'active')" class="px-3 py-1.5 rounded-lg text-xs border border-green-500/40 text-green-400 hover:bg-green-500/10">Activate</button>`
+                    }
+                    <button onclick="editBalance(${u.id}, ${u.main_balance}, ${u.profit_balance})" class="px-3 py-1.5 rounded-lg text-xs border hover:border-yellow-400" style="border-color: var(--border);">Edit Balance</button>
+                </div>
+            </div>
+        </div>
+        `;
+    }).join('');
+}
+
+async function changeStatus(userId, status) {
+    if (!confirm(`Change user status to ${status}?`)) return;
+    const res = await adminApi(`/api/admin/users/${userId}`, {
+        method: 'PUT',
+        body: JSON.stringify({ status, reason: 'Admin action' })
+    });
+    if (res && res.ok) loadUsers();
+}
+
+async function editBalance(userId, currentMain, currentProfit) {
+    const newMain = prompt('New Main Balance ($):', currentMain);
+    if (newMain === null) return;
+    const newProfit = prompt('New Profit Balance ($):', currentProfit);
+    if (newProfit === null) return;
+    const reason = prompt('Reason for change:', 'Manual adjustment') || '';
+
+    const res = await adminApi(`/api/admin/users/${userId}`, {
+        method: 'PUT',
+        body: JSON.stringify({
+            main_balance: parseFloat(newMain),
+            profit_balance: parseFloat(newProfit),
+            reason
+        })
+    });
+    if (res && res.ok) {
+        alert('Balance updated');
+        loadUsers();
+    } else {
+        alert('Failed to update');
+    }
+}
+
+loadUsers();
+</script>
+{% endblock %}

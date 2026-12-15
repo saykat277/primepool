@@ -1,0 +1,87 @@
+{% extends "admin/admin_base.html" %}
+{% set active = 'deposits' %}
+
+{% block title %}Deposits — Admin{% endblock %}
+
+{% block content %}
+<h1 class="text-3xl font-bold mb-6">Deposit Requests</h1>
+
+<div class="flex gap-2 mb-6">
+    <button onclick="filterBy('')" class="px-4 py-2 rounded-lg border text-sm" style="border-color: var(--border);">All</button>
+    <button onclick="filterBy('pending')" class="px-4 py-2 rounded-lg border text-sm" style="border-color: var(--border);">Pending</button>
+    <button onclick="filterBy('approved')" class="px-4 py-2 rounded-lg border text-sm" style="border-color: var(--border);">Approved</button>
+    <button onclick="filterBy('rejected')" class="px-4 py-2 rounded-lg border text-sm" style="border-color: var(--border);">Rejected</button>
+</div>
+
+<div class="card p-4" id="depositsTable">
+    <p class="text-sm" style="color: var(--muted);">Loading...</p>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+let currentFilter = '';
+
+async function loadDeposits() {
+    const url = currentFilter ? `/api/admin/deposits?status=${currentFilter}` : '/api/admin/deposits';
+    const res = await adminApi(url);
+    if (!res) return;
+    const deposits = await res.json();
+
+    const box = document.getElementById('depositsTable');
+    if (deposits.length === 0) {
+        box.innerHTML = '<p class="text-sm" style="color: var(--muted);">No deposits found</p>';
+        return;
+    }
+
+    box.innerHTML = deposits.map(d => {
+        const statusColor = d.status === 'approved' ? 'green' : d.status === 'rejected' ? 'red' : 'yellow';
+        return `
+        <div class="p-4 border-b last:border-b-0" style="border-color: var(--border);">
+            <div class="flex flex-wrap justify-between gap-4">
+                <div>
+                    <div class="font-bold">$${d.amount.toFixed(2)} • ${d.method}${d.network ? ' (' + d.network + ')' : ''}</div>
+                    <div class="text-xs mt-1" style="color: var(--muted);">
+                        Ref: ${d.reference} • User #${d.user_id}<br>
+                        TrxID: ${d.trx_id || 'N/A'} • ${new Date(d.created_at).toLocaleString()}
+                    </div>
+                </div>
+                <div class="flex items-center gap-3">
+                    <span class="px-3 py-1 rounded-full text-xs font-medium bg-${statusColor}-500/10 text-${statusColor}-400 border border-${statusColor}-500/30">
+                        ${d.status}
+                    </span>
+                    ${d.status === 'pending' ? `
+                    <button onclick="actionDeposit(${d.id}, 'approved')" class="btn-gold px-4 py-2 rounded-lg text-xs">Approve</button>
+                    <button onclick="actionDeposit(${d.id}, 'rejected')" class="px-4 py-2 rounded-lg text-xs border border-red-500/40 text-red-400 hover:bg-red-500/10">Reject</button>
+                    ` : ''}
+                </div>
+            </div>
+        </div>
+        `;
+    }).join('');
+}
+
+async function actionDeposit(id, status) {
+    const note = status === 'rejected' ? prompt('Reason for rejection (optional):') || '' : 'Verified';
+    const res = await adminApi(`/api/admin/deposits/${id}`, {
+        method: 'PUT',
+        body: JSON.stringify({ status, admin_note: note, internal_note: '' })
+    });
+    if (!res) return;
+    const data = await res.json();
+    if (res.ok) {
+        alert(data.message);
+        loadDeposits();
+    } else {
+        alert(data.detail || 'Action failed');
+    }
+}
+
+function filterBy(status) {
+    currentFilter = status;
+    loadDeposits();
+}
+
+loadDeposits();
+</script>
+{% endblock %}

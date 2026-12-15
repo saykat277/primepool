@@ -1,0 +1,96 @@
+{% extends "admin/admin_base.html" %}
+{% set active = 'wallets' %}
+
+{% block title %}Wallet Settings — Admin{% endblock %}
+
+{% block content %}
+<h1 class="text-3xl font-bold mb-6">Wallet Addresses</h1>
+
+<div class="card p-6 mb-6 max-w-2xl">
+    <h2 class="font-bold mb-4">Add / Update Wallet</h2>
+    <div class="space-y-3">
+        <select id="method" class="w-full px-4 py-3 rounded-lg border bg-transparent" style="border-color: var(--border);">
+            <option value="">Select Method</option>
+            <option value="bKash">bKash</option>
+            <option value="Nagad">Nagad</option>
+            <option value="USDT">USDT</option>
+        </select>
+        <div id="networkDiv" class="hidden">
+            <select id="network" class="w-full px-4 py-3 rounded-lg border bg-transparent" style="border-color: var(--border);">
+                <option value="">Select Network</option>
+                <option value="TRC20">TRC20</option>
+                <option value="ERC20">ERC20</option>
+                <option value="BEP20">BEP20</option>
+            </select>
+        </div>
+        <input type="text" id="address" placeholder="Wallet address or phone number"
+               class="w-full px-4 py-3 rounded-lg border bg-transparent"
+               style="border-color: var(--border);" />
+        <button onclick="saveWallet()" class="btn-gold w-full py-3 rounded-lg">Save Wallet</button>
+    </div>
+</div>
+
+<div class="card p-6">
+    <h2 class="font-bold mb-4">Saved Wallets</h2>
+    <div id="walletsList" class="space-y-2">
+        <p class="text-sm" style="color: var(--muted);">Loading...</p>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+document.getElementById('method').addEventListener('change', (e) => {
+    document.getElementById('networkDiv').classList.toggle('hidden', e.target.value !== 'USDT');
+});
+
+async function loadWallets() {
+    const res = await adminApi('/api/admin/wallets');
+    if (!res) return;
+    const wallets = await res.json();
+
+    const box = document.getElementById('walletsList');
+    if (wallets.length === 0) {
+        box.innerHTML = '<p class="text-sm" style="color: var(--muted);">No wallets saved yet</p>';
+        return;
+    }
+    box.innerHTML = wallets.map(w => `
+        <div class="flex items-center justify-between p-3 rounded-lg" style="background: rgba(255,255,255,0.02); border: 1px solid var(--border);">
+            <div>
+                <div class="font-semibold text-sm">${w.method}${w.network ? ' • ' + w.network : ''}</div>
+                <div class="text-xs font-mono break-all" style="color: var(--muted);">${w.address}</div>
+            </div>
+            <button onclick="deleteWallet(${w.id})" class="text-red-400 hover:text-red-300 text-sm">Delete</button>
+        </div>
+    `).join('');
+}
+
+async function saveWallet() {
+    const method = document.getElementById('method').value;
+    const network = document.getElementById('network').value || null;
+    const address = document.getElementById('address').value.trim();
+    if (!method || !address) { alert('Fill all fields'); return; }
+
+    const params = new URLSearchParams({ method, address });
+    if (network) params.append('network', network);
+
+    const res = await adminApi(`/api/admin/wallets?${params.toString()}`, { method: 'POST' });
+    if (!res) return;
+    if (res.ok) {
+        alert('Wallet saved');
+        document.getElementById('address').value = '';
+        loadWallets();
+    } else {
+        alert('Failed to save');
+    }
+}
+
+async function deleteWallet(id) {
+    if (!confirm('Delete this wallet?')) return;
+    const res = await adminApi(`/api/admin/wallets/${id}`, { method: 'DELETE' });
+    if (res && res.ok) loadWallets();
+}
+
+loadWallets();
+</script>
+{% endblock %}

@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>{% block title %}Admin — PrimePool{% endblock %}</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        :root {
+            --bg: #0b1120;
+            --card: #111827;
+            --border: #1f2937;
+            --text: #e5e7eb;
+            --muted: #94a3b8;
+        }
+        body { background: var(--bg); color: var(--text); font-family: 'Inter', system-ui, sans-serif; }
+        .card { background: var(--card); border: 1px solid var(--border); border-radius: 14px; }
+        .gradient-text {
+            background: linear-gradient(135deg, #fbbf24, #f59e0b);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+        .btn-gold { background: linear-gradient(135deg, #fbbf24, #f59e0b); color: #0b1120; font-weight: 700; }
+        .btn-gold:hover { opacity: 0.9; }
+        .nav-link { display: flex; align-items: center; gap: 10px; padding: 10px 14px; border-radius: 10px; font-size: 14px; color: var(--muted); transition: all 0.15s; }
+        .nav-link:hover { background: rgba(251,191,36,0.08); color: #fbbf24; }
+        .nav-link.active { background: rgba(251,191,36,0.12); color: #fbbf24; font-weight: 600; }
+    </style>
+</head>
+<body class="min-h-screen flex">
+
+    <!-- Sidebar -->
+    <aside class="w-64 border-r p-5 flex flex-col" style="border-color: var(--border);">
+        <a href="/admin" class="flex items-center gap-2 text-lg font-bold mb-8">
+            <i data-lucide="shield" class="w-6 h-6 text-yellow-400"></i>
+            <span class="gradient-text">PrimePool Admin</span>
+        </a>
+
+        <nav class="space-y-1 flex-1">
+            <a href="/admin" class="nav-link {% if active == 'overview' %}active{% endif %}">
+                <i data-lucide="layout-dashboard" class="w-4 h-4"></i> Overview
+            </a>
+            <a href="/admin/users" class="nav-link {% if active == 'users' %}active{% endif %}">
+                <i data-lucide="users" class="w-4 h-4"></i> Users
+            </a>
+            <a href="/admin/deposits" class="nav-link {% if active == 'deposits' %}active{% endif %}">
+                <i data-lucide="arrow-down-circle" class="w-4 h-4"></i> Deposits
+            </a>
+            <a href="/admin/withdraws" class="nav-link {% if active == 'withdraws' %}active{% endif %}">
+                <i data-lucide="arrow-up-circle" class="w-4 h-4"></i> Withdraws
+            </a>
+            <a href="/admin/pools" class="nav-link {% if active == 'pools' %}active{% endif %}">
+                <i data-lucide="layers" class="w-4 h-4"></i> Pools
+            </a>
+            <a href="/admin/profit" class="nav-link {% if active == 'profit' %}active{% endif %}">
+                <i data-lucide="trending-up" class="w-4 h-4"></i> Apply Profit
+            </a>
+            <a href="/admin/wallets" class="nav-link {% if active == 'wallets' %}active{% endif %}">
+                <i data-lucide="wallet" class="w-4 h-4"></i> Wallet Settings
+            </a>
+        </nav>
+
+        <button id="logoutBtn" class="nav-link text-red-400 mt-4">
+            <i data-lucide="log-out" class="w-4 h-4"></i> Logout
+        </button>
+    </aside>
+
+    <!-- Main -->
+    <main class="flex-1 p-8 overflow-auto">
+        {% block content %}{% endblock %}
+    </main>
+
+    <script>
+        lucide.createIcons();
+
+        const token = localStorage.getItem('token');
+        const user = JSON.parse(localStorage.getItem('user') || '{}');
+        if (!token || !user.is_admin) {
+            window.location.href = '/login';
+        }
+
+        document.getElementById('logoutBtn').addEventListener('click', () => {
+            localStorage.removeItem('token');
+            localStorage.removeItem('user');
+            window.location.href = '/login';
+        });
+
+        async function adminApi(url, options = {}) {
+            const res = await fetch(url, {
+                ...options,
+                headers: {
+                    'Authorization': 'Bearer ' + token,
+                    'Content-Type': 'application/json',
+                    ...(options.headers || {})
+                }
+            });
+            if (res.status === 401) { window.location.href = '/login'; return null; }
+            return res;
+        }
+    </script>
+
+    {% block scripts %}{% endblock %}
+</body>
+</html>
