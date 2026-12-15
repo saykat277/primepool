@@ -58,7 +58,11 @@ def history_page(request: Request):
 @router.get("/profile", response_class=HTMLResponse)
 def profile_page(request: Request):
     return templates.TemplateResponse("profile.html", {"request": request})
-    @router.get("/admin", response_class=HTMLResponse)
+
+
+# ============ ADMIN PAGES ============
+
+@router.get("/admin", response_class=HTMLResponse)
 def admin_overview_page(request: Request):
     return templates.TemplateResponse("admin/admin_overview.html", {"request": request})
 
