@@ -10,7 +10,7 @@
             <span class="gradient-text">PrimePool</span>
         </a>
 
-        <div class="flex items-center gap-4">
+        <div class="flex items-center gap-3">
             <!-- Theme toggle -->
             <button id="themeToggle" class="p-2 rounded-lg border hover:border-gold-400 transition" style="border-color: var(--border);">
                 <i data-lucide="moon" class="w-4 h-4"></i>
@@ -128,6 +128,25 @@
             <p class="text-sm" style="color: var(--muted);">Loading...</p>
         </div>
     </div>
+
+    <!-- Footer -->
+    <footer class="border-t mt-12 py-8" style="border-color: var(--border);">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 text-center">
+            <div class="flex items-center justify-center gap-2 mb-3">
+                <i data-lucide="gem" class="w-5 h-5 text-gold-400"></i>
+                <span class="gradient-text font-bold">PrimePool</span>
+            </div>
+            <div class="flex flex-wrap justify-center gap-4 mb-4 text-sm">
+                <a href="/terms" class="hover:text-gold-400 transition" style="color: var(--muted);">Terms</a>
+                <a href="/privacy" class="hover:text-gold-400 transition" style="color: var(--muted);">Privacy</a>
+                <a href="/faq" class="hover:text-gold-400 transition" style="color: var(--muted);">FAQ</a>
+                <a href="/about" class="hover:text-gold-400 transition" style="color: var(--muted);">About</a>
+                <a href="/contact" class="hover:text-gold-400 transition" style="color: var(--muted);">Contact</a>
+            </div>
+            <p class="text-xs" style="color: var(--muted);">&copy; 2025 PrimePool. All rights reserved.</p>
+            <p class="text-xs mt-1" style="color: var(--muted);">⚠️ Points-based demo platform. Not real money investment.</p>
+        </div>
+    </footer>
 </div>
 {% endblock %}
 
@@ -276,7 +295,6 @@ let profitChartInstance = null;
 let poolChartInstance = null;
 
 function renderProfitChart(history) {
-    // শেষ ৭ দিনের ডাটা বের করি
     const daily = {};
     history.forEach(h => {
         daily[h.date] = (daily[h.date] || 0) + h.profit_amount;
